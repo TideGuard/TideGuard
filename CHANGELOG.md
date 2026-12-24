@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-24
+
+### Changed
+
+- Dependency bumps: Vitest 5 (`@cloudflare/vitest-plugin` now supports it), `wrangler`, Mantine, React, Vite, Oxlint, TypeScript, and related tooling
+- Landing page links to the waiting room, admin, and demo; `/cost` stays available as an operator estimate tool
+- `/demo` is a post-setup smoke-test stand-in for the protected site
+- Unfinished installs show a first-run welcome page on every path except `/admin`, with **Start setup** into the wizard
+- First-run **Admin username** notes that the name is for TideGuard, not the Cloudflare account
+- Terms acknowledgment links say **Terms of Service** and **MIT License** instead of the `TERMS.md` filename
+- Setup wizard shows claim, username, password, and queue errors at the top of the step, with field-level checks before submit
+
+### Fixed
+
+- **HTML pages** — demo, landing, and cost navigation use the same pill links; the queue-full page uses the product shell
+- **`/demo`** — Waiting room no longer bounce-loops back to the stand-in page; Home is replaced with Open admin
+- **Setup errors** — wrong or missing `TOKEN_SECRET` says it does not match this Worker; an expired mid-wizard session asks the operator to sign in again
+
 ## [0.6.1] - 2026-10-11
 
 ### Added

@@ -4,7 +4,7 @@
  *
  * Note: Workers Static Assets often 302 `/index.html` → `/`. Always request `/`
  * for the SPA shell so we never leak that redirect to the browser (it would
- * bounce with the unfinished-setup `/` → `/admin` redirect).
+ * bounce the browser off `/admin` onto `/`).
  */
 export async function serveAdminAssets(request: Request, env: Env): Promise<Response | null> {
   if (!env.ASSETS) {

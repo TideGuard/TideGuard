@@ -3,11 +3,16 @@ import { describe, expect, it } from "vitest";
 
 describe("cost calculator surfaces", () => {
   it("serves the calculate cost page", async () => {
+    const { resetAdmin, setupAdmin } = await import("./helpers/admin-setup");
+    await resetAdmin();
+    await setupAdmin();
     const response = await exports.default.fetch(new Request("https://example.com/cost"));
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("Calculate cost");
     expect(html).toContain("visitors");
+    expect(html).toContain('href="/"');
+    expect(html).toContain("nav-pill");
   });
 
   it("returns JSON estimates from the API", async () => {
@@ -45,7 +50,7 @@ describe("cost calculator surfaces", () => {
     expect(body.estimate.workerRequests).toBe(465_000_000);
   });
 
-  it("links the calculator from the landing page", async () => {
+  it("keeps the calculator off the landing page", async () => {
     const { resetAdmin, setupAdmin } = await import("./helpers/admin-setup");
     await resetAdmin();
     await setupAdmin();
@@ -53,6 +58,8 @@ describe("cost calculator surfaces", () => {
     const response = await exports.default.fetch(new Request("https://example.com/"));
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain('href="/cost"');
+    expect(html).toContain('href="/wait?queue=default&return=/demo"');
+    expect(html).toContain('href="/admin"');
+    expect(html).not.toContain('href="/cost"');
   });
 });

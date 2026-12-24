@@ -26,7 +26,7 @@ export function requireSetupBearer(request: Request, env: Env): void {
   if (!bearer || !timingSafeStringEqualSync(bearer, secret)) {
     throw new ApiError(
       "unauthorized",
-      "Paste your TOKEN_SECRET as Authorization Bearer (same value as in .dev.vars / Wrangler secrets).",
+      "TOKEN_SECRET is missing or does not match this Worker.",
       401,
     );
   }

@@ -23,7 +23,7 @@ Spike hits → waiting room → controlled admit → signed token → protected 
 
 Commercial waiting rooms work. They are also expensive, opaque, and hard to study. TideGuard is the opposite shape: open source, edge-native, and designed so you can read the queue logic.
 
-Visitors land on `/wait`. Operators live in `/admin`. Costs are estimated on `/cost`.
+Visitors land on `/wait`. Operators live in `/admin`.
 
 ## Waiting room
 
@@ -94,14 +94,14 @@ npm run setup   # types + .dev.vars TOKEN_SECRET + handoff (optional: starts dev
 # then open http://localhost:8787/admin
 ```
 
-| URL                          | Purpose                                              |
-| ---------------------------- | ---------------------------------------------------- |
-| http://localhost:8787        | Landing (redirects to `/admin` until setup)          |
-| http://localhost:8787/wait   | Waiting room                                         |
-| http://localhost:8787/demo   | Protected demo (redirects to `/wait` until admitted) |
-| http://localhost:8787/admin  | Setup wizard / control room                          |
-| http://localhost:8787/cost   | Cost calculator                                      |
-| http://localhost:8787/health | Liveness                                             |
+| URL                          | Purpose                                     |
+| ---------------------------- | ------------------------------------------- |
+| http://localhost:8787        | First-run welcome until setup, then landing |
+| http://localhost:8787/wait   | Waiting room after setup                    |
+| http://localhost:8787/demo   | Stand-in protected page after setup         |
+| http://localhost:8787/admin  | Setup wizard / control room                 |
+| http://localhost:8787/cost   | Cost calculator after setup                 |
+| http://localhost:8787/health | Liveness                                    |
 
 Operator:
 
@@ -179,7 +179,7 @@ test/               Vitest + Workers pool tests
 
 ## Releases
 
-Current version: **0.6.1** (`package.json` / `src/version.ts` / `GET /health`).
+Current version: **0.6.2** (`package.json` / `src/version.ts` / `GET /health`).
 
 Shipped work lives in [CHANGELOG.md](CHANGELOG.md) and [GitHub Releases](https://github.com/TideGuard/TideGuard/releases). Planned work lives in [ROADMAP.md](ROADMAP.md) — do not treat the changelog as a roadmap.
 

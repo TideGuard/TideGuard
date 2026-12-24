@@ -39,15 +39,16 @@ export function TosAckPanel({
       <Text size="sm" style={{ whiteSpace: "pre-wrap" }} c="dimmed">
         {summary}
       </Text>
-      <Text size="sm">
-        Full text:{" "}
-        <Anchor href={url} target="_blank" rel="noreferrer">
-          TERMS.md
-        </Anchor>
-        {" · "}
-        <Anchor href={LINKS.license} target="_blank" rel="noreferrer">
+      <Text size="sm" c="dimmed">
+        Read the{" "}
+        <Anchor href={url} target="_blank" rel="noreferrer" size="sm">
+          Terms of Service
+        </Anchor>{" "}
+        and{" "}
+        <Anchor href={LINKS.license} target="_blank" rel="noreferrer" size="sm">
           MIT License
         </Anchor>
+        .
       </Text>
       <Checkbox
         checked={checked}

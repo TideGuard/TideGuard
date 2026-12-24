@@ -39,23 +39,23 @@ npm run dev
 
 After setup (or `npm run dev`):
 
-| URL                                      | What it is                                          |
-| ---------------------------------------- | --------------------------------------------------- |
-| http://localhost:8787                    | Landing (redirects to `/admin` until setup is done) |
-| http://localhost:8787/wait?queue=default | Waiting room                                        |
-| http://localhost:8787/demo               | Protected demo (needs admission)                    |
-| http://localhost:8787/admin              | First-run wizard, then control room                 |
-| http://localhost:8787/cost               | Cost calculator                                     |
-| http://localhost:8787/health             | Health JSON                                         |
+| URL                                      | What it is                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| http://localhost:8787                    | First-run welcome until setup is done, then landing                                     |
+| http://localhost:8787/wait?queue=default | Waiting room after setup (welcome page until then)                                      |
+| http://localhost:8787/demo               | Stand-in protected page after setup (needs admission; welcome page until setup is done) |
+| http://localhost:8787/admin              | First-run wizard, then control room                                                     |
+| http://localhost:8787/cost               | Cost calculator after setup (welcome page until then)                                   |
+| http://localhost:8787/health             | Health JSON                                                                             |
 
 ### First-run admin
 
-1. Open `/` or `/admin` (unfinished setups redirect from `/`).
-2. **Claim:** paste your `TOKEN_SECRET` (from `.dev.vars` / setup output), choose a username and password, and save the **12-word recovery phrase** shown once (needed for Forgot password).
+1. Open `/` or any path except `/admin` (first-run welcome), or go straight to `/admin`.
+2. **Claim:** paste your `TOKEN_SECRET` (from `.dev.vars` / setup output), choose a TideGuard admin username and password (this is not your Cloudflare account login), and save the **12-word recovery phrase** shown once (needed for Forgot password). A wrong secret shows that `TOKEN_SECRET` does not match this Worker. Username is 2–32 characters: letters, numbers, dots, underscores, or hyphens.
 3. **Cloudflare:** create an API token ([link in the wizard](https://dash.cloudflare.com/profile/api-tokens)) → **verify token** → zone/hostname verify (+ Fix if needed) → **SSL** Set/Skip → **domain** Attach/Skip.
 4. **Turnstile:** create the widget, complete the challenge → **Click to verify**.
 5. Choose queue / mode, then branding → Finish setup.
-6. Later logins use username + password + Turnstile. If you leave mid-wizard, **Sign in** resumes setup.
+6. Later logins use username + password + Turnstile. If you leave mid-wizard, **Sign in** resumes setup. If the admin session expires during setup, `/admin` asks you to sign in again.
 7. **Demo mode:** after setup, origin proxy stays off — smoke-test at `/demo` (or `/wait?return=/demo` in an incognito window). When ready, use **Go live** in the control room (or Access → Origin) to enable the proxy and protect paths. See [protecting-origin.md](protecting-origin.md).
 
 Details: [admin.md](admin.md). Before production traffic: [launch-checklist.md](launch-checklist.md).
@@ -90,7 +90,7 @@ After deploy:
 1. Attach a custom domain or route (see [custom-domain.md](custom-domain.md), then [protecting-origin.md](protecting-origin.md)).
 2. Open `https://<your-host>/admin` (or `*.workers.dev/admin` if you have not attached a domain yet).
 3. Finish the setup wizard (claim → Cloudflare → Turnstile → queue → branding).
-4. Smoke-test `/wait`, `/demo`, and `/cost`.
+4. Smoke-test `/wait` and `/demo`. `/cost` remains available for a Cloudflare spend estimate.
 
 Later releases: do **not** click Deploy to Cloudflare again. Follow [upgrading.md](upgrading.md) (merge upstream or `git pull`, then redeploy / push to Workers Builds).
 

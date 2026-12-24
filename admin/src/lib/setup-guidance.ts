@@ -86,3 +86,27 @@ export function isPasswordReady(password: string, confirm: string): boolean {
   const c = passwordChecks(password, confirm);
   return c.length && c.upper && c.digitOrSymbol && c.match;
 }
+
+export function normalizeSetupUsername(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function usernameError(raw: string): string | null {
+  const username = normalizeSetupUsername(raw);
+  if (!username) return "Enter a TideGuard admin username.";
+  if (username.length < 2 || username.length > 32) {
+    return "Username must be 2–32 characters.";
+  }
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(username)) {
+    return "Username may use letters, numbers, dots, underscores, and hyphens, and must start with a letter or number.";
+  }
+  return null;
+}
+
+export function queueNameError(raw: string): string | null {
+  if (!raw) return "Enter a queue name.";
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(raw)) {
+    return "Queue name must be 1–64 characters: letters, numbers, _ or -.";
+  }
+  return null;
+}

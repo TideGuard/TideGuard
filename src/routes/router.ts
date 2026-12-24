@@ -73,6 +73,7 @@ import { geoBlockedResponse } from "../html/geo-blocked";
 import { isAdminSetupComplete } from "../admin/store";
 import { readRoomRules } from "../admin/room-rules-store";
 import { handleCostEstimateApi, handleCostPage } from "./cost";
+import { NAV_PILL_STYLES } from "../html/nav-pills";
 import { handleHealth } from "./health";
 import { handleDemo, handleWaitingRoom } from "./pages";
 import {
@@ -97,6 +98,10 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const url = new URL(request.url);
 
   try {
+    if (await shouldServeFirstRunWelcome(request, env, url.pathname)) {
+      return withSecurityHeaders(firstRunWelcomeResponse());
+    }
+
     if (isStaticTideGuardPath(url.pathname)) {
       return withSecurityHeaders(await handleTideGuardRoute(request, env, url));
     }
@@ -171,9 +176,6 @@ async function handleTideGuardRoute(request: Request, env: Env, url: URL): Promi
   }
 
   if (request.method === "GET" && url.pathname === "/") {
-    if (!(await isAdminSetupComplete(env))) {
-      return Response.redirect(new URL("/admin", url.origin).toString(), 302);
-    }
     return new Response(landingPage(), {
       headers: {
         "content-type": "text/html; charset=utf-8",
@@ -477,6 +479,137 @@ async function handleTideGuardRoute(request: Request, env: Env, url: URL): Promi
   throw new ApiError("not_found", `No route for ${request.method} ${url.pathname}`, 404);
 }
 
+/** Queue, admin, health, and brand routes stay reachable while first-run pages show the welcome screen. */
+const FIRST_RUN_EXEMPT_EXACT = new Set([
+  "/health",
+  "/join",
+  "/status",
+  "/leave",
+  "/heartbeat",
+  "/enter",
+  "/admit",
+  "/mode",
+  "/pause",
+  "/metrics",
+  "/api/cost-estimate",
+  "/sounds/notification.mp3",
+]);
+
+function isFirstRunExemptPath(pathname: string): boolean {
+  if (FIRST_RUN_EXEMPT_EXACT.has(pathname)) {
+    return true;
+  }
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return true;
+  }
+  if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
+    return true;
+  }
+  return pathname === "/brand" || pathname.startsWith("/brand/");
+}
+
+async function shouldServeFirstRunWelcome(
+  request: Request,
+  env: Env,
+  pathname: string,
+): Promise<boolean> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return false;
+  }
+  if (isFirstRunExemptPath(pathname)) {
+    return false;
+  }
+  return !(await isAdminSetupComplete(env));
+}
+
+function firstRunWelcomeResponse(): Response {
+  return new Response(firstRunLandingPage(), {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+function firstRunLandingPage(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome · TideGuard</title>
+    <link rel="icon" href="/brand/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #07151c;
+        --fg: #e8f1f5;
+        --accent: #2bb0a6;
+        --accent-2: #3dd6c8;
+        --muted: #8aa4b0;
+        --line: color-mix(in oklab, var(--fg) 14%, transparent);
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Source Sans 3", "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at top left, #16384a 0%, transparent 45%),
+          linear-gradient(160deg, #07151c, #0b1f2a 55%, #123041);
+        color: var(--fg);
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+      }
+      main { max-width: 36rem; }
+      .logo {
+        display: block;
+        max-width: 10rem;
+        max-height: 3rem;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        margin: 0 0 1rem;
+      }
+      h1 {
+        font-family: "Fraunces", Georgia, serif;
+        font-weight: 650;
+        font-size: clamp(2.4rem, 6vw, 3.4rem);
+        margin: 0 0 0.75rem;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 0.75rem;
+        line-height: 1.6;
+        color: var(--muted);
+        text-wrap: pretty;
+        max-width: 42ch;
+      }
+      code {
+        font-size: 0.9em;
+        color: var(--fg);
+      }
+      .meta { margin-top: 1.5rem; }
+      ${NAV_PILL_STYLES}
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="logo" src="/brand/logo.png" alt="TideGuard" width="160" height="48" />
+      <h1>Welcome to TideGuard</h1>
+      <p>This install still needs first-time setup.</p>
+      <p>Setup needs <code>TOKEN_SECRET</code> and a Cloudflare account that can manage the zone.</p>
+      <p class="meta nav-pills">
+        <a href="/admin">Start setup</a>
+      </p>
+    </main>
+  </body>
+</html>`;
+}
+
 function landingPage(): string {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -493,7 +626,9 @@ function landingPage(): string {
         --bg: #07151c;
         --fg: #e8f1f5;
         --accent: #2bb0a6;
+        --accent-2: #3dd6c8;
         --muted: #8aa4b0;
+        --line: color-mix(in oklab, var(--fg) 14%, transparent);
       }
       body {
         margin: 0;
@@ -532,13 +667,8 @@ function landingPage(): string {
         text-wrap: pretty;
       }
       a { color: var(--accent); }
-      .meta {
-        margin-top: 1.5rem;
-        font-size: 0.95rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem 1.1rem;
-      }
+      .meta { margin-top: 1.5rem; }
+      ${NAV_PILL_STYLES}
     </style>
   </head>
   <body>
@@ -549,14 +679,13 @@ function landingPage(): string {
         Open-source waiting room for Cloudflare Workers. Protect traffic spikes
         with Queue Mode (FIFO) or Lottery Mode at the edge.
       </p>
-      <p class="meta">
+      <p class="meta nav-pills">
         <a href="https://tideguard.dev">Website</a>
         <a href="https://tideguard.dev/docs/">Docs</a>
         <a href="https://github.com/TideGuard/TideGuard">GitHub</a>
-        <a href="/demo">Try the demo</a>
         <a href="/wait?queue=default&return=/demo">Waiting room</a>
         <a href="/admin">Admin</a>
-        <a href="/cost">Calculate cost</a>
+        <a href="/demo">Try the demo</a>
         <a href="/health">Health</a>
       </p>
     </main>

@@ -185,5 +185,59 @@ function parseOptionalPositiveInt(raw: string | undefined): number | undefined {
 function renderQueueFull(title: string, message: string): string {
   const escape = (value: string) =>
     value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)}</title><body><main><h1>${escape(title)}</h1><p>${escape(message)}</p><p>The waiting room is full. Please try again later.</p></main></body></html>`;
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escape(title)}</title>
+    <link rel="icon" href="/brand/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #07151c;
+        --surface: #0b1f2a;
+        --text: #e8f1f5;
+        --muted: #8aa4b0;
+        --accent: #2bb0a6;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        font-family: "Source Sans 3", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 20% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 45%),
+          linear-gradient(165deg, var(--bg), var(--surface));
+      }
+      main { width: min(100%, 32rem); }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-family: "Fraunces", Georgia, serif;
+        font-size: clamp(2rem, 5vw, 2.6rem);
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 0.75rem;
+        line-height: 1.6;
+        color: var(--muted);
+        max-width: 40ch;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>${escape(title)}</h1>
+      <p>${escape(message)}</p>
+      <p>The waiting room is full. Please try again later.</p>
+    </main>
+  </body>
+</html>`;
 }

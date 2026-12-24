@@ -20,7 +20,7 @@ TideGuard Worker
 
 ## Demo mode (smoke-test without gating the site)
 
-After setup finishes, TideGuard stays in **demo mode** until you enable origin protection: the Worker does not gate real site paths. Exercise the line at `/demo` or `/wait?return=/demo` (incognito is best). The control room shows a **Demo mode** banner with **Go live** (enables proxy + protect-all once an Origin URL is set).
+After setup finishes, TideGuard stays in **demo mode** until you enable origin protection: the Worker does not gate real site paths. `/demo` is a stand-in for the protected site. Until setup is complete, `/demo` and the other non-admin pages show the first-run welcome. Exercise the line at `/demo` or `/wait?return=/demo` (incognito is best). The control room shows a **Demo mode** banner with **Go live** (enables proxy + protect-all once an Origin URL is set).
 
 Demo mode is on when origin proxy is disabled, or when proxy is enabled but protect-all is off and no path prefixes are configured.
 

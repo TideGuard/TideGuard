@@ -308,6 +308,33 @@ describe("admin setup wizard and dashboard", () => {
       }),
     );
     expect(denied.status).toBe(401);
+    expect(await json<{ error: { message: string } }>(denied)).toMatchObject({
+      error: { message: "TOKEN_SECRET is missing or does not match this Worker." },
+    });
+  });
+
+  it("rejects claim with a wrong TOKEN_SECRET", async () => {
+    await resetAdmin();
+
+    const denied = await exports.default.fetch(
+      new Request("https://example.com/api/admin/claim", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer wrong-token-secret",
+        },
+        body: JSON.stringify({
+          username: "ops",
+          password: "Correct-horse1",
+          confirmPassword: "Correct-horse1",
+          queue: "admin-q",
+        }),
+      }),
+    );
+    expect(denied.status).toBe(401);
+    expect(await json<{ error: { message: string } }>(denied)).toMatchObject({
+      error: { message: "TOKEN_SECRET is missing or does not match this Worker." },
+    });
   });
 
   it("rejects finish setup without session", async () => {

@@ -11,21 +11,21 @@ Visitor pages never write KV. Admin does, and only on explicit Save / Finish set
 
 ## Setup wizard
 
-Shown until first-time setup is finished (`setupComplete`). Until then, `GET /` redirects to `/admin`.
+Shown until first-time setup is finished (`setupComplete`). Until then, every page except `/admin` serves the first-run welcome page with **Start setup**.
 
-| Step          | You set                                                                                                         | Stored when                                                          |
-| ------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1. Account    | `TOKEN_SECRET` + username + password + **Terms of Service** ack                                                 | **Immediately on Claim** — locks account + issues `tg_admin` session |
-| 2. Cloudflare | **2a** verify API token → **2b** zone/hostname verify (+ Fix) → **2c** SSL Set/Skip → **2d** domain Attach/Skip | Pending KV; promoted on Finish                                       |
-| 3. Turnstile  | Create widget → complete challenge → **Click to verify**                                                        | Pending KV; promoted on Finish                                       |
-| 4. Queue      | Queue name, mode, depth, redirect path, click-to-enter / hold                                                   | Finish setup                                                         |
-| 5. Branding   | Title, message, colors                                                                                          | Finish setup (live preview is client-side only)                      |
+| Step          | You set                                                                                                                  | Stored when                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| 1. Account    | `TOKEN_SECRET` + TideGuard admin username + password + **Terms of Service** ack (username is not the Cloudflare account) | **Immediately on Claim** — locks account + issues `tg_admin` session |
+| 2. Cloudflare | **2a** verify API token → **2b** zone/hostname verify (+ Fix) → **2c** SSL Set/Skip → **2d** domain Attach/Skip          | Pending KV; promoted on Finish                                       |
+| 3. Turnstile  | Create widget → complete challenge → **Click to verify**                                                                 | Pending KV; promoted on Finish                                       |
+| 4. Queue      | Queue name, mode, depth, redirect path, click-to-enter / hold                                                            | Finish setup                                                         |
+| 5. Branding   | Title, message, colors                                                                                                   | Finish setup (live preview is client-side only)                      |
 
-Cloudflare step 2 is progressive: the API token must verify before zone fields; proxied DNS verify is required; SSL Full (strict) and custom domain are optional (Skip for now). If the session expires mid-wizard, **Sign in** resumes setup.
+Cloudflare step 2 is progressive: the API token must verify before zone fields; proxied DNS verify is required; SSL Full (strict) and custom domain are optional (Skip for now). The wizard checks `TOKEN_SECRET`, username, password, and queue name before submit, and shows the error at the top of the step. A missing or wrong secret says `TOKEN_SECRET` does not match this Worker. If the session expires mid-wizard, `/admin` asks you to **Sign in** and then resumes setup.
 
 On **claim**, TideGuard:
 
-- Requires Bearer `TOKEN_SECRET` so a stranger cannot claim a public Worker
+- Requires Bearer `TOKEN_SECRET` so a stranger cannot claim a public Worker (missing or wrong secret returns that `TOKEN_SECRET` does not match this Worker)
 - Requires `acceptedTosVersion` equal to the current operator [Terms of Service](../TERMS.md) version (stamped on the user)
 - Locks in the first admin account and shows a 12-word recovery phrase once
 - Issues an admin session (`tg_admin`)

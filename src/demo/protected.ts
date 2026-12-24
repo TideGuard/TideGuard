@@ -1,14 +1,16 @@
-/**
- * Demo protected site shown after admission.
- */
+import { NAV_PILL_STYLES } from "../html/nav-pills";
 
+/**
+ * Stand-in protected page used while origin proxy is off.
+ * Operators smoke-test admission here; visitors see the real site after Go live.
+ */
 export function renderProtectedDemo(options: { queueName: string; visitorId: string }): string {
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Access granted · TideGuard</title>
+    <title>Admission works · TideGuard</title>
     <link rel="icon" href="/brand/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,6 +22,9 @@ export function renderProtectedDemo(options: { queueName: string; visitorId: str
         --text: #e8f1f5;
         --muted: #8aa4b0;
         --accent: #2bb0a6;
+        --accent-2: #3dd6c8;
+        --line: color-mix(in oklab, var(--text) 14%, transparent);
+        --warn: #e2b15c;
       }
       body {
         margin: 0;
@@ -33,7 +38,7 @@ export function renderProtectedDemo(options: { queueName: string; visitorId: str
           radial-gradient(circle at 20% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 45%),
           linear-gradient(165deg, var(--bg), var(--surface));
       }
-      main { width: min(100%, 32rem); }
+      main { width: min(100%, 34rem); }
       .eyebrow {
         margin: 0 0 0.75rem;
         font-size: 0.85rem;
@@ -54,28 +59,44 @@ export function renderProtectedDemo(options: { queueName: string; visitorId: str
         margin: 0 0 0.75rem;
         line-height: 1.6;
         color: var(--muted);
-        max-width: 40ch;
+        max-width: 46ch;
       }
       code {
         font-size: 0.9em;
         color: var(--text);
       }
       a { color: var(--accent); }
-      .actions { margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+      .note {
+        margin: 1.1rem 0 0;
+        padding: 0.85rem 0.9rem;
+        border-left: 3px solid var(--warn);
+        background: color-mix(in oklab, var(--warn) 10%, transparent);
+        color: var(--muted);
+        line-height: 1.45;
+        max-width: none;
+      }
+      .actions { margin-top: 1.5rem; }
+      ${NAV_PILL_STYLES}
     </style>
   </head>
   <body>
     <main>
-      <p class="eyebrow">Protected demo</p>
-      <h1>Access granted</h1>
+      <p class="eyebrow">Demo mode · origin not live</p>
+      <h1>Admission works</h1>
       <p>
-        You were admitted from queue <code>${escapeHtml(options.queueName)}</code>
+        TideGuard admitted queue <code>${escapeHtml(options.queueName)}</code>
         as visitor <code>${escapeHtml(options.visitorId)}</code>.
       </p>
-      <p>This page is only reachable with a valid TideGuard admission token.</p>
-      <div class="actions">
-        <a href="/">Home</a>
-        <a href="/wait?queue=${encodeURIComponent(options.queueName)}&return=/demo">Waiting room</a>
+      <p>
+        This page stands in for your protected site while origin proxy is off.
+        After you go live, admitted visitors reach the real site instead.
+      </p>
+      <p class="note">
+        Going live needs admin access and a Cloudflare account that can manage the zone
+        and point the hostname at this Worker.
+      </p>
+      <div class="actions nav-pills">
+        <a href="/admin">Open admin</a>
       </div>
     </main>
   </body>

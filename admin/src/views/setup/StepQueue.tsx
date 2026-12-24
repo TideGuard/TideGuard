@@ -10,6 +10,7 @@ import {
 
 export function StepQueue({
   queue,
+  queueError,
   mode,
   showWaiting,
   requireClick,
@@ -23,6 +24,7 @@ export function StepQueue({
   onContinue,
 }: {
   queue: string;
+  queueError?: string | null;
   mode: "queue" | "lottery";
   showWaiting: boolean;
   requireClick: boolean;
@@ -42,8 +44,10 @@ export function StepQueue({
       </Text>
       <TextInput
         label="Queue name"
+        description="1–64 characters: letters, numbers, underscores, or hyphens."
         value={queue}
         onChange={(e) => onQueueChange(e.currentTarget.value)}
+        error={queueError}
       />
       <SegmentedControl
         value={mode}

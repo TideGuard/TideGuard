@@ -13,6 +13,8 @@ export function StepClaim({
   username,
   password,
   confirmPassword,
+  tokenSecretError,
+  usernameError,
   busy,
   tosVersion,
   tosSummary,
@@ -32,6 +34,8 @@ export function StepClaim({
   username: string;
   password: string;
   confirmPassword: string;
+  tokenSecretError?: string | null;
+  usernameError?: string | null;
   busy: boolean;
   tosVersion: number;
   tosSummary: string;
@@ -83,12 +87,15 @@ export function StepClaim({
         onChange={(e) => onTokenSecretChange(e.currentTarget.value)}
         autoComplete="off"
         disabled={!secretAcked}
+        error={tokenSecretError}
       />
       <TextInput
         label="Admin username"
+        description="This is the admin username for TideGuard, not your Cloudflare account. Use 2–32 characters: letters, numbers, dots, underscores, or hyphens."
         value={username}
         onChange={(e) => onUsernameChange(e.currentTarget.value)}
         autoComplete="username"
+        error={usernameError}
       />
       <PasswordInput
         label="Password"

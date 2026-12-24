@@ -5,6 +5,7 @@ import {
   formatUsd,
   type CostEstimateBreakdown,
 } from "../core/cost-estimate";
+import { NAV_PILL_STYLES } from "./nav-pills";
 
 /**
  * Interactive ballpark cost calculator for operators.
@@ -58,7 +59,7 @@ export function renderCostCalculatorPage(): string {
         display: flex;
         justify-content: space-between;
         gap: 1rem;
-        align-items: baseline;
+        align-items: center;
         margin-bottom: 1.75rem;
       }
       .brand-logo {
@@ -69,6 +70,7 @@ export function renderCostCalculatorPage(): string {
         height: auto;
         object-fit: contain;
       }
+      ${NAV_PILL_STYLES}
       h1 {
         margin: 0 0 0.6rem;
         font-family: "Fraunces", Georgia, serif;
@@ -217,7 +219,7 @@ export function renderCostCalculatorPage(): string {
     <div class="wrap">
       <div class="top">
         <img class="brand-logo" src="/brand/logo.png" alt="TideGuard" width="160" height="48" />
-        <a href="/">Home</a>
+        <a class="nav-pill" href="/">Home</a>
       </div>
       <h1>Calculate cost</h1>
       <p class="lede">

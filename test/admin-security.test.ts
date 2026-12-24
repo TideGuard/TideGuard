@@ -8,13 +8,14 @@ async function json<T>(response: Response): Promise<T> {
 }
 
 describe("first-run redirect", () => {
-  it("redirects / to /admin when setup is incomplete", async () => {
+  it("serves the first-run welcome page when setup is incomplete", async () => {
     await resetAdmin();
-    const response = await exports.default.fetch(
-      new Request("https://example.com/", { redirect: "manual" }),
-    );
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("https://example.com/admin");
+    const response = await exports.default.fetch(new Request("https://example.com/"));
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("Welcome to TideGuard");
+    expect(html).toContain('href="/admin"');
+    expect(html).toContain("Start setup");
   });
 
   it("serves landing after setup", async () => {

@@ -79,6 +79,7 @@ export function App() {
           return;
         }
         if (e instanceof ApiError && e.status === 401) {
+          setError("Your admin session expired. Sign in to continue.");
           setView("login");
           return;
         }
@@ -168,7 +169,10 @@ export function App() {
           setState(dash);
           setView("dashboard");
         }}
-        onNeedLogin={() => setView("login")}
+        onNeedLogin={() => {
+          setError("Your admin session expired. Sign in to continue setup.");
+          setView("login");
+        }}
       />
     );
   }

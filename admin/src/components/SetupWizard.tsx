@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Card, Group, Stack, Text, Title } from "@mantine/core";
+import { Alert, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { api, ApiError } from "../lib/api";
 import type { BootstrapResponse, SetupPendingPublic } from "../lib/types";
-import { CF_PHASE_LABELS, SETUP_STEPS, type CfPhase, isPasswordReady } from "../lib/setup-guidance";
+import {
+  CF_PHASE_LABELS,
+  SETUP_STEPS,
+  type CfPhase,
+  isPasswordReady,
+  queueNameError,
+  usernameError,
+} from "../lib/setup-guidance";
 import { StepClaim } from "../views/setup/StepClaim";
 import { StepCloudflare } from "../views/setup/StepCloudflare";
 import { StepFinish } from "../views/setup/StepFinish";
@@ -84,18 +91,38 @@ export function SetupWizard({
   const [hold, setHold] = useState(60);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [statusTone, setStatusTone] = useState<"error" | "ok">("ok");
+  const [tokenSecretError, setTokenSecretError] = useState<string | null>(null);
+  const [usernameFieldError, setUsernameFieldError] = useState<string | null>(null);
+  const [queueFieldError, setQueueFieldError] = useState<string | null>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
   const activeStep = SETUP_STEPS.find((s) => s.id === step);
+
+  function setErrorStatus(message: string) {
+    setStatusTone("error");
+    setStatus(message);
+  }
+
+  function setOkStatus(message: string) {
+    setStatusTone("ok");
+    setStatus(message);
+  }
 
   function handleApiError(e: unknown, fallback: string) {
     if (e instanceof ApiError && e.status === 401) {
       onNeedLogin();
       return;
     }
-    setStatus(e instanceof Error ? e.message : fallback);
+    setErrorStatus(e instanceof Error ? e.message : fallback);
   }
+
+  useEffect(() => {
+    if (!status) return;
+    statusRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [status]);
 
   useEffect(() => {
     if (step !== 3 || !tsSitekey || !widgetRef.current) return;
@@ -111,8 +138,16 @@ export function SetupWizard({
   }, [step, tsSitekey]);
 
   async function claim() {
-    if (!tokenSecret || !username || !isPasswordReady(password, confirmPassword)) {
-      setStatus("Fill claim fields (password policy + match required)");
+    const nextUsernameError = usernameError(username);
+    const nextTokenError = tokenSecret.trim() ? null : "Enter the TOKEN_SECRET for this Worker.";
+    setTokenSecretError(nextTokenError);
+    setUsernameFieldError(nextUsernameError);
+    if (nextTokenError || nextUsernameError || !isPasswordReady(password, confirmPassword)) {
+      setErrorStatus(
+        nextTokenError ||
+          nextUsernameError ||
+          "Password must meet the checklist and match confirmation.",
+      );
       return;
     }
     setBusy(true);
@@ -136,6 +171,8 @@ export function SetupWizard({
       setTokenSecret("");
       setPassword("");
       setConfirm("");
+      setTokenSecretError(null);
+      setUsernameFieldError(null);
       if (result.recoveryMnemonic) {
         setRecoveryMnemonic(result.recoveryMnemonic);
       } else {
@@ -143,13 +180,26 @@ export function SetupWizard({
         setCfPhase("token");
       }
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Claim failed");
+      const message = e instanceof Error ? e.message : "Claim failed";
+      if (e instanceof ApiError && e.status === 401) {
+        setTokenSecretError("That TOKEN_SECRET does not match this Worker.");
+        setErrorStatus("That TOKEN_SECRET does not match this Worker.");
+      } else {
+        setErrorStatus(message);
+      }
     } finally {
       setBusy(false);
     }
   }
 
   async function finish() {
+    const nextQueueError = queueNameError(queue);
+    if (nextQueueError) {
+      setQueueFieldError(nextQueueError);
+      setErrorStatus(nextQueueError);
+      setStep(4);
+      return;
+    }
     setBusy(true);
     setStatus(null);
     try {
@@ -196,7 +246,7 @@ export function SetupWizard({
       .then(() => {
         setTokenVerified(true);
         setCfToken("");
-        setStatus("API token verified and stored encrypted — continue with your site");
+        setOkStatus("API token verified and stored encrypted — continue with your site");
         setCfPhase("zone");
       })
       .catch((e) => handleApiError(e, "Token verify failed"))
@@ -226,10 +276,10 @@ export function SetupWizard({
       .then((data) => {
         const ok = applyVerifyResult(data);
         if (ok) {
-          setStatus("Proxied DNS verified");
+          setOkStatus("Proxied DNS verified");
           setCfPhase("ssl");
         } else {
-          setStatus(
+          setErrorStatus(
             data.verify?.proxy?.summary ||
               "Hostname is not fully proxied yet — use Fix setup, then verify again.",
           );
@@ -254,10 +304,10 @@ export function SetupWizard({
         setProxySummary(check?.summary ?? null);
         setProxySuggestions(check?.suggestions ?? []);
         if (ok) {
-          setStatus("Proxy fixed — continue to SSL");
+          setOkStatus("Proxy fixed — continue to SSL");
           setCfPhase("ssl");
         } else {
-          setStatus(check?.summary || "Fix incomplete — check DNS and try again");
+          setErrorStatus(check?.summary || "Fix incomplete — check DNS and try again");
         }
       })
       .catch((e) => handleApiError(e, "Fix failed"))
@@ -273,7 +323,7 @@ export function SetupWizard({
     })
       .then(() => {
         setSslDone(true);
-        setStatus("SSL set to Full (strict)");
+        setOkStatus("SSL set to Full (strict)");
         setCfPhase("domain");
       })
       .catch((e) => handleApiError(e, "SSL update failed"))
@@ -289,17 +339,12 @@ export function SetupWizard({
     })
       .then(() => {
         setDomainDone(true);
-        setStatus("Hostname attached to Worker");
+        setOkStatus("Hostname attached to Worker");
         setStep(3);
       })
       .catch((e) => handleApiError(e, "Attach failed"))
       .finally(() => setBusy(false));
   }
-
-  const statusLooksBad =
-    status != null &&
-    (/fail|error|Fill|wrong|missing|invalid|incomplete|not fully|must/i.test(status) ||
-      status.includes("≥"));
 
   return (
     <Card
@@ -346,6 +391,17 @@ export function SetupWizard({
           </Text>
         ) : null}
 
+        {status ? (
+          <div ref={statusRef}>
+            <Alert
+              color={statusTone === "error" ? "red" : "teal"}
+              title={statusTone === "error" ? "Could not continue" : "Setup update"}
+            >
+              {status}
+            </Alert>
+          </div>
+        ) : null}
+
         {step === 1 ? (
           <StepClaim
             claimed={claimed}
@@ -355,12 +411,20 @@ export function SetupWizard({
             username={username}
             password={password}
             confirmPassword={confirmPassword}
+            tokenSecretError={tokenSecretError}
+            usernameError={usernameFieldError}
             busy={busy}
             tosVersion={bootstrap.tosVersion}
             tosSummary={bootstrap.tosSummary}
             tosUrl={bootstrap.tosUrl}
-            onTokenSecretChange={setTokenSecret}
-            onUsernameChange={setUsername}
+            onTokenSecretChange={(value) => {
+              setTokenSecret(value);
+              setTokenSecretError(null);
+            }}
+            onUsernameChange={(value) => {
+              setUsername(value);
+              setUsernameFieldError(null);
+            }}
             onPasswordChange={setPassword}
             onConfirmChange={setConfirm}
             onClaim={() => void claim()}
@@ -405,13 +469,13 @@ export function SetupWizard({
             onSetSsl={() => setSsl()}
             onSkipSsl={() => {
               setSslDone(true);
-              setStatus("SSL skipped for now");
+              setOkStatus("SSL skipped for now");
               setCfPhase("domain");
             }}
             onAttachDomain={() => attachDomain()}
             onSkipDomain={() => {
               setDomainDone(true);
-              setStatus("Domain attach skipped");
+              setOkStatus("Domain attach skipped");
               setStep(3);
             }}
           />
@@ -432,7 +496,7 @@ export function SetupWizard({
               })
                 .then((data) => {
                   setTsSitekey(data.sitekey ?? null);
-                  setStatus("Widget ready — complete the challenge");
+                  setOkStatus("Widget ready — complete the challenge");
                 })
                 .catch((e) => handleApiError(e, "Provision failed"))
                 .finally(() => setBusy(false));
@@ -446,7 +510,7 @@ export function SetupWizard({
               })
                 .then(() => {
                   setTsVerified(true);
-                  setStatus("Turnstile verified");
+                  setOkStatus("Turnstile verified");
                   setStep(4);
                 })
                 .catch((e) => handleApiError(e, "Verify failed"))
@@ -463,17 +527,31 @@ export function SetupWizard({
         {step === 4 ? (
           <StepQueue
             queue={queue}
+            queueError={queueFieldError}
             mode={mode}
             showWaiting={showWaiting}
             requireClick={requireClick}
             hold={hold}
-            onQueueChange={setQueue}
+            onQueueChange={(value) => {
+              setQueue(value);
+              setQueueFieldError(null);
+            }}
             onModeChange={setMode}
             onShowWaitingChange={setShowWaiting}
             onRequireClickChange={setRequireClick}
             onHoldChange={setHold}
             onBack={() => setStep(3)}
-            onContinue={() => setStep(5)}
+            onContinue={() => {
+              const nextQueueError = queueNameError(queue);
+              if (nextQueueError) {
+                setQueueFieldError(nextQueueError);
+                setErrorStatus(nextQueueError);
+                return;
+              }
+              setQueueFieldError(null);
+              setStatus(null);
+              setStep(5);
+            }}
           />
         ) : null}
 
@@ -499,12 +577,6 @@ export function SetupWizard({
             onBack={() => setStep(4)}
             onFinish={() => void finish()}
           />
-        ) : null}
-
-        {status ? (
-          <Text size="sm" c={statusLooksBad ? "red" : "dimmed"}>
-            {status}
-          </Text>
         ) : null}
       </Stack>
     </Card>
